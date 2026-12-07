@@ -1,0 +1,51 @@
+# Registro NIS2 / ACN - integrazione continua
+# A ogni push: verifica statica, rigenerazione del dataset, installazione su PostgreSQL
+# reale, esecuzione dei test ed esportazione dei CSV di esempio (scaricabili come artefatto).
+name: test-database
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        postgres: ["14", "16", "17"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verifica statica degli script SQL
+        run: python3 tools/verifica_sql.py
+
+      - name: Dataset e valori attesi allineati al generatore
+        run: |
+          python3 tools/genera_dati_test.py
+          git diff --exit-code sql/06_dati_test.sql sql/test/01_valori_attesi.sql
+
+      - name: Creazione del database
+        run: createdb nis2
+
+      - name: Installazione, dataset simulato e test
+        run: scripts/deploy.sh -d nis2 --dati-test --test
+
+      - name: Esportazione dei CSV di esempio
+        run: scripts/esporta_csv.sh nis2 09900110018 export 2026-06-30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csv-profilo-acn-pg${{ matrix.postgres }}
+          path: export/

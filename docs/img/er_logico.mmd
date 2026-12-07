@@ -1,0 +1,181 @@
+erDiagram
+    organizzazione {
+        bigint id PK
+        varchar codice_fiscale
+        varchar partita_iva
+        varchar denominazione
+        varchar tipo_soggetto
+        varchar dimensione
+        varchar indirizzo_sede_legale
+        varchar cap
+        varchar comune
+        varchar provincia
+        dm_email domicilio_digitale
+        dm_email email
+        varchar telefono
+        date data_inclusione_elenco
+        varchar stato
+        integer versione
+    }
+    organizzazione_settore {
+        bigint id PK
+        bigint organizzazione_id FK
+        varchar settore_codice FK
+        varchar sottosettore_codice FK
+        boolean principale
+    }
+    persona {
+        bigint id PK
+        varchar nome
+        varchar cognome
+        varchar codice_fiscale
+        dm_email email
+        dm_email pec
+        varchar telefono
+        varchar qualifica
+        integer versione
+    }
+    incarico {
+        bigint id PK
+        bigint organizzazione_id FK
+        bigint persona_id FK
+        varchar ruolo_codice FK
+        date data_inizio
+        date data_fine
+        varchar atto_nomina
+        text note
+        integer versione
+    }
+    asset {
+        bigint id PK
+        bigint organizzazione_id FK
+        varchar codice
+        varchar denominazione
+        text descrizione
+        varchar tipo_asset_codice FK
+        smallint riservatezza FK
+        smallint integrita FK
+        smallint disponibilita FK
+        varchar identificativo_tecnico
+        varchar ubicazione
+        varchar ambiente
+        bigint responsabile_id FK
+        varchar stato
+        date data_attivazione
+        date data_dismissione
+        integer versione
+    }
+    servizio {
+        bigint id PK
+        bigint organizzazione_id FK
+        varchar codice
+        varchar denominazione
+        text descrizione
+        varchar macro_area_codice FK
+        varchar categoria_codice FK
+        text motivazione_scostamento
+        varchar ambito
+        boolean soggetto_perimetro
+        bigint responsabile_id FK
+        integer rto_ore
+        integer rpo_ore
+        varchar stato
+        integer versione
+    }
+    servizio_asset {
+        bigint id PK
+        bigint servizio_id FK
+        bigint asset_id FK
+        varchar tipo_supporto
+        text note
+    }
+    dipendenza_asset {
+        bigint id PK
+        bigint asset_id FK
+        bigint asset_richiesto_id FK
+        varchar tipo_dipendenza
+        text note
+    }
+    fornitore {
+        bigint id PK
+        varchar denominazione
+        varchar identificativo_fiscale
+        varchar paese
+        varchar sito_web
+        dm_email email
+        boolean certificazione_iso27001
+        integer versione
+    }
+    contratto_fornitura {
+        bigint id PK
+        bigint organizzazione_id FK
+        bigint fornitore_id FK
+        varchar codice
+        varchar oggetto
+        varchar tipo_fornitura_codice FK
+        smallint criticita FK
+        date data_inizio
+        date data_fine
+        boolean clausole_sicurezza
+        varchar localizzazione_dati
+        bigint referente_fornitore_id FK
+        bigint referente_interno_id FK
+        integer versione
+    }
+    asset_fornitura {
+        bigint id PK
+        bigint asset_id FK
+        bigint contratto_id FK
+        varchar ruolo_fornitore
+        text note
+    }
+    profilo_acn {
+        bigint id PK
+        bigint organizzazione_id FK
+        varchar tipo_comunicazione
+        smallint anno_riferimento
+        integer numero_versione
+        date data_riferimento
+        varchar stato
+        text contenuto_csv
+        varchar impronta_sha256
+        integer numero_righe
+        text note
+        timestamptz generato_il
+        text generato_da
+        timestamptz validato_il
+        timestamptz inviato_il
+        varchar protocollo_acn
+    }
+    storico_modifiche {
+        bigint id PK
+        varchar tabella
+        bigint record_id
+        bigint organizzazione_id
+        char operazione
+        integer versione
+        jsonb dati_precedenti
+        jsonb dati_nuovi
+        text_array campi_modificati
+        text utente
+        timestamptz istante
+        bigint id_transazione
+    }
+    organizzazione ||--o{ organizzazione_settore : "organizzazione_id"
+    organizzazione ||--o{ incarico : "organizzazione_id"
+    persona ||--o{ incarico : "persona_id"
+    organizzazione ||--o{ asset : "organizzazione_id"
+    persona |o--o{ asset : "responsabile_id"
+    organizzazione ||--o{ servizio : "organizzazione_id"
+    persona ||--o{ servizio : "responsabile_id"
+    servizio ||--o{ servizio_asset : "servizio_id"
+    asset ||--o{ servizio_asset : "asset_id"
+    asset ||--o{ dipendenza_asset : "asset_id"
+    asset ||--o{ dipendenza_asset : "asset_richiesto_id"
+    organizzazione ||--o{ contratto_fornitura : "organizzazione_id"
+    fornitore ||--o{ contratto_fornitura : "fornitore_id"
+    persona ||--o{ contratto_fornitura : "referente_fornitore_id"
+    persona |o--o{ contratto_fornitura : "referente_interno_id"
+    asset ||--o{ asset_fornitura : "asset_id"
+    contratto_fornitura ||--o{ asset_fornitura : "contratto_id"
+    organizzazione ||--o{ profilo_acn : "organizzazione_id"

@@ -1,0 +1,13 @@
+# Esportazioni CSV generate localmente
+export/
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor e sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
